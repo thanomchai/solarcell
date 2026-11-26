@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ออกแบบโซลาร์สูบน้ำ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: คู่มือช่างภาคสนาม ตรงไปตรงมา ใช้งานได้จริง สำหรับเกษตรกรที่ลงมือเอง
+   IDEA: แบบแปลนงานระบบน้ำที่ช่างกางบนท้ายกระบะ — ตัวเลขชัด แผนผังจริง
+   PICTURE: แผนผังระบบ แผง→คอนโทรลเลอร์→ปั๊ม→แท็งก์→แปลง ขยับตามค่าที่กรอก
+   COLOUR and TYPE: น้ำเงินน้ำลึก (หลัก) + ขาว + เหลืองแดด (เน้น); Anuphan หัวเรื่อง, IBM Plex Sans Thai เนื้อหา
+   LAYOUT: แถบหัวน้ำเงิน → ตัวคำนวณ (ช่องกรอกซ้าย ผลลัพธ์+แผนผังขวา) → คู่มือ 8 ขั้น */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b1822);--ink:light-dark(#10212d,#e6eef3);--mute:light-dark(#4d6170,#9db1bf);
+--deep:light-dark(#0d4a74,#0f3550);--water:light-dark(#1f7fc4,#4aa6e6);--sun:#f5b700;--sunink:#3a2a00;
+--card:light-dark(#f2f6f9,#12232f);--line:light-dark(#d5e0e8,#243848);--leaf:light-dark(#3c8c3a,#6cbf5f);
+--warn:light-dark(#fff4d1,#3a2f0c);--warnline:light-dark(#e0b000,#a88400);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Anuphan,"IBM Plex Sans Thai",sans-serif;line-height:1.2;text-wrap:balance;margin:0 0 .5em}
+h1{font-size:clamp(30px,5vw,48px);font-weight:700}
+h2{font-size:clamp(24px,3.4vw,32px);font-weight:700}
+h3{font-size:19px;font-weight:600;margin-top:1.4em}
+p{max-width:70ch}
+a{color:var(--water)}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+header.band{background:var(--deep);color:#fff;padding-bottom:28px}
+header p{color:#d6e6f2;font-size:17px;margin:0 0 18px}
+nav.scroll{display:flex;gap:8px;padding-bottom:4px}
+nav a{color:#fff;text-decoration:none;border:1px solid #ffffff55;border-radius:999px;padding:8px 14px;font-size:14px;white-space:nowrap}
+nav a:hover,nav a:focus-visible{background:#ffffff1f;outline:2px solid var(--sun);outline-offset:1px}
+@media(min-width:900px){nav.scroll{position:sticky;top:0}}
+/* calculator */
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:900px){.calc{grid-template-columns:minmax(0,1fr)}}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--water)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+button.pri{background:var(--sun);color:var(--sunink);border-color:var(--sun);font-weight:600}
+fieldset{border:1px solid var(--line);border-radius:14px;padding:6px 16px 16px;margin:0 0 16px}
+legend{font-family:Anuphan,sans-serif;font-weight:700;font-size:18px;padding:0 6px}
+legend b{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--water);color:#fff;font-size:15px;margin-right:6px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+@media(max-width:520px){.row{grid-template-columns:minmax(0,1fr)}}
+label{display:block;font-size:14px;color:var(--mute);font-weight:500}
+label .u{color:var(--mute);font-weight:400}
+input,select{display:block;width:100%;margin-top:4px;font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+input[type=checkbox]{display:inline-block;width:22px;min-height:22px;height:22px;margin:0 8px 0 0;vertical-align:middle;accent-color:var(--water)}
+.chk{display:flex;align-items:center;color:var(--ink);font-size:15px;min-height:44px}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.full{grid-column:1/-1}
+.res{position:sticky;top:64px;background:var(--card);border-radius:18px;padding:clamp(16px,2.4vw,26px);border:1px solid var(--line)}
+@media(max-width:900px){.res{position:static}}
+.big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.big div{background:var(--bg);border-radius:14px;padding:14px;border:1px solid var(--line)}
+.big div:first-child{background:var(--sun);color:var(--sunink);border-color:var(--sun)}
+.big small{display:block;font-size:13px;font-weight:500;opacity:.85}
+.big strong{display:block;font-family:Anuphan,sans-serif;font-size:clamp(26px,3.6vw,40px);line-height:1.1;white-space:nowrap}
+.big span{font-size:14px}
+.fig{position:relative;aspect-ratio:600/340;margin:4px 0 6px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--mute);margin-bottom:12px}
+.legend b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:12px;margin-right:4px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;font-size:14px;color:var(--mute)}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
+.bars{margin:10px 0 14px}
+.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 4.5em;gap:8px;align-items:center;font-size:14px;margin:4px 0}
+.bar i{display:block;height:14px;border-radius:7px;background:var(--water);min-width:3px}
+.bar span:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.warns{list-style:none;padding:0;margin:12px 0}
+.warns li{background:var(--warn);border-left:4px solid var(--warnline);padding:10px 12px;border-radius:8px;margin:8px 0;font-size:15px}
+.warns li.bad{border-left-color:var(--bad)}
+.ok{color:var(--leaf);font-weight:600}
+.mbar{display:none}
+@media(max-width:900px){.mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--deep);color:#fff;padding:10px 16px;gap:12px;justify-content:space-between;align-items:center;font-size:15px;box-shadow:0 -4px 16px #0004}.mbar a{color:var(--sun);font-weight:600;white-space:nowrap}body{padding-bottom:64px}}
+/* guide */
+.guide{display:grid;gap:8px}
+.step{border-top:1px solid var(--line);padding-top:clamp(24px,3vw,40px);margin-top:clamp(16px,2vw,24px)}
+.step h2 .k{color:var(--water)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin:12px 0}
+.box{background:var(--card);border-radius:14px;padding:16px 18px;border:1px solid var(--line)}
+.box h3{margin-top:0}
+.box p,.box ul{margin:.3em 0}
+ul,ol{padding-left:1.3em}li{margin:.25em 0;max-width:70ch}
+.tip{background:var(--warn);border-left:4px solid var(--warnline);border-radius:8px;padding:12px 16px;margin:14px 0;max-width:80ch}
+details{border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:14px 0;background:var(--card)}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:14px;line-height:1.5}
+footer{background:var(--deep);color:#d6e6f2;font-size:14px}
+footer p{max-width:90ch}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+
+<header class="band">
+<div class="wrap">
+<h1>ออกแบบระบบโซลาร์เซลล์สูบน้ำเพื่อการเกษตรด้วยตัวเอง</h1>
+<p>กรอกขนาดแปลง ชนิดพืช และความลึกของแหล่งน้ำ แล้วได้ขนาดปั๊ม จำนวนแผง วิธีต่อแผง ขนาดท่อ สายไฟ และแท็งก์ทันที ด้านล่างเป็นคู่มือทีละขั้นตั้งแต่วัดหน้างานจนถึงดูแลรักษา</p>
+<nav class="scroll" aria-label="สารบัญ">
+<a href="#calc">ตัวคำนวณ</a><a href="#s1">1 ภาพรวมระบบ</a><a href="#s2">2 ปริมาณน้ำ</a><a href="#s3">3 ความสูงยกน้ำ</a><a href="#s4">4 เลือกปั๊ม</a><a href="#s5">5 แผงและการต่อ</a><a href="#s6">6 ท่อ สายไฟ แท็งก์</a><a href="#s7">7 ติดตั้งและความปลอดภัย</a><a href="#s8">8 ดูแลรักษา</a>
+</nav>
+</div>
+</header>
+
+<main>
+<section class="band" id="calc">
+<div class="wrap calc">
+<form id="f" autocomplete="off">
+<div class="presets" role="group" aria-label="ตัวอย่างสถานการณ์">
+<button type="button" data-p="0">สวนผัก 2 ไร่ บ่อตื้น</button>
+<button type="button" data-p="1">สวนทุเรียน 10 ไร่ บาดาล 25 ม.</button>
+<button type="button" data-p="2">สูบขึ้นแท็งก์ 5 ม³/วัน</button>
+</div>
+
+<fieldset><legend><b>1</b>ต้องการน้ำเท่าไร</legend>
+<div class="row">
+<label>ชนิดพืช<select id="crop"></select></label>
+<label>น้ำที่พืชใช้ <span class="u">(มม./วัน)</span><input id="mm" type="number" step="0.5" min="0"></label>
+<label>วิธีให้น้ำ<select id="method"></select></label>
+<label>ประสิทธิภาพการให้น้ำ <span class="u">(0–1)</span><input id="eff" type="number" step="0.05" min="0.3" max="1"></label>
+<label>พื้นที่ <span class="u">(ไร่)</span><input id="area" type="number" step="0.5" min="0"></label>
+<label>แรงดันที่หัวจ่ายต้องการ <span class="u">(เมตร)</span><input id="pr" type="number" step="1" min="0"></label>
+<label class="chk full"><input id="useV" type="checkbox">ระบุปริมาณน้ำต่อวันเอง</label>
+<label id="vbox" class="full" hidden>ปริมาณน้ำ <span class="u">(ลบ.ม./วัน · 1 ลบ.ม. = 1,000 ลิตร)</span><input id="vdirect" type="number" step="0.5" min="0"></label>
+</div></fieldset>
+
+<fieldset><legend><b>2</b>หน้างานและความสูง</legend>
+<div class="row">
+<label>ตำแหน่งปั๊ม<select id="ptype"><option value="sub">ปั๊มบาดาล / จุ่มในน้ำ</option><option value="surf">ปั๊มผิวดิน (หอยโข่ง)</option></select></label>
+<label>ชนิดมอเตอร์<select id="motor"><option value="dc">DC บัสเลส + คอนโทรลเลอร์</option><option value="ac1">AC 220V + อินเวอร์เตอร์ปั๊ม</option><option value="ac3">AC 380V 3 เฟส + อินเวอร์เตอร์ปั๊ม</option></select></label>
+<label>ระดับน้ำต่ำสุดใต้ดิน <span class="u">(เมตร)</span><input id="depth" type="number" step="0.5" min="0"></label>
+<label>จุดส่งน้ำสูงกว่าพื้น <span class="u">(เมตร)</span><input id="height" type="number" step="0.5" min="0"></label>
+<label>ระยะท่อแนวราบ <span class="u">(เมตร)</span><input id="horiz" type="number" step="5" min="0"></label>
+<label>ขนาดท่อ PVC<select id="pipe"></select></label>
+<label>ชั่วโมงแดดเต็ม <span class="u">(ชม./วัน)</span><input id="psh" type="number" step="0.1" min="2" max="7"></label>
+<label>ประสิทธิภาพปั๊ม+มอเตอร์ <span class="u">(0–1)</span><input id="peff" type="number" step="0.05" min="0.2" max="0.8"></label>
+</div>
+<p class="hint">ระดับน้ำ: วัดช่วงหน้าแล้งขณะสูบอยู่ (ระดับน้ำจะลดลงเมื่อสูบ) · ชั่วโมงแดดเต็มของไทยเฉลี่ยราว 5 ชม./วัน หน้าฝนเหลือราว 4</p>
+</fieldset>
+
+<fieldset><legend><b>3</b>แผงและคอนโทรลเลอร์</legend>
+<div class="row">
+<label>กำลังแผง 1 แผง <span class="u">(W)</span><input id="pw" type="number" step="5" min="50"></label>
+<label>Vmp ของแผง <span class="u">(V)</span><input id="vmp" type="number" step="0.1" min="10"></label>
+<label>Voc ของแผง <span class="u">(V)</span><input id="voc" type="number" step="0.1" min="10"></label>
+<label>Imp ของแผง <span class="u">(A)</span><input id="imp" type="number" step="0.01" min="1"></label>
+<label>แรงดันทำงานต่ำสุด (MPPT min) <span class="u">(V)</span><input id="vmin" type="number" step="5" min="0"></label>
+<label>แรงดันเข้าสูงสุด (Voc max) <span class="u">(V)</span><input id="vmax" type="number" step="5" min="10"></label>
+<label>สายไฟแผง→คอนโทรลเลอร์ <span class="u">(เมตร)</span><input id="cablen" type="number" step="1" min="1"></label>
+<label>สำรองน้ำในแท็งก์ <span class="u">(วัน)</span><input id="days" type="number" step="0.5" min="0"></label>
+</div>
+<p class="hint">ค่า Vmp, Voc, Imp ดูจากป้ายหลังแผง · MPPT min/Voc max ดูจากสเปกคอนโทรลเลอร์ (ค่าเริ่มต้นเป็นค่าทั่วไปของแต่ละชนิดมอเตอร์ ควรแก้ตามรุ่นจริง)</p>
+</fieldset>
+</form>
+
+<aside class="res" aria-live="polite">
+<div class="big">
+<div><small>ปั๊มที่แนะนำ</small><strong id="rPump">–</strong><span id="rPumpSub"></span></div>
+<div><small>แผงโซลาร์</small><strong id="rPv">–</strong><span id="rPvSub"></span></div>
+</div>
+<div class="fig"><svg id="sch" viewBox="0 0 600 340" role="img" aria-label="แผนผังระบบสูบน้ำโซลาร์"></svg></div>
+<div class="legend" id="lg"></div>
+<table><tbody id="rt"></tbody></table>
+<h3 style="margin:14px 0 4px;font-size:16px">ความสูงยกน้ำรวม (TDH) มาจากไหน</h3>
+<div class="bars" id="bars"></div>
+<ul class="warns" id="warns"></ul>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<button type="button" class="pri" id="copy">คัดลอกสรุปผล</button>
+<button type="button" id="reset">ล้างค่ากลับเป็นตัวอย่าง</button>
+</div>
+<p class="hint" id="copyMsg"></p>
+</aside>
+</div>
+</section>
+
+<div class="mbar" id="mbar"><span id="mtext">–</span><a href="#rt" onclick="document.querySelector('.res').scrollIntoView();return false">ดูผล</a></div>
+
+<section class="band" style="padding-top:0">
+<div class="wrap guide">
+
+<div class="step" id="s1">
+<h2><span class="k">1</span> ภาพรวม: ระบบสูบน้ำโซลาร์ทำงานอย่างไร</h2>
+<p>ระบบสูบน้ำโซลาร์ที่คุ้มที่สุดสำหรับเกษตรคือแบบ <b>สูบตรงไม่ใช้แบตเตอรี่</b> แดดมากปั๊มหมุนเร็ว แดดน้อยปั๊มหมุนช้า แล้ว <b>เก็บน้ำไว้ในแท็งก์หรือบ่อพักแทนการเก็บไฟ</b> ซึ่งถูกกว่าแบตเตอรี่หลายเท่าและแทบไม่ต้องดูแล</p>
+<div class="cols">
+<div class="box"><h3>แผงโซลาร์</h3><p>เปลี่ยนแดดเป็นไฟฟ้ากระแสตรง (DC) ต่ออนุกรม/ขนานให้ได้แรงดันและกำลังตามที่คอนโทรลเลอร์ต้องการ</p></div>
+<div class="box"><h3>คอนโทรลเลอร์ / อินเวอร์เตอร์ปั๊ม</h3><p>มี MPPT ดึงกำลังสูงสุดจากแผง ปรับรอบปั๊มตามแดด และมีระบบป้องกันน้ำแห้ง น้ำเต็มถัง แรงดันเกิน</p></div>
+<div class="box"><h3>ปั๊ม</h3><p>บาดาลจุ่มน้ำสำหรับบ่อลึก หรือหอยโข่งผิวดินสำหรับสระ คลอง บ่อตื้น เลือกจากอัตราไหลและความสูงยกน้ำ</p></div>
+<div class="box"><h3>ท่อ แท็งก์ และระบบให้น้ำ</h3><p>แท็งก์ยกสูงหรือบ่อพักเก็บน้ำไว้ใช้ตอนเย็นและวันฟ้าครึ้ม แล้วจ่ายลงน้ำหยด มินิสปริงเกลอร์ หรือร่อง</p></div>
+</div>
+<div class="tip"><b>หลักคิดสำคัญ:</b> ออกแบบจาก "น้ำที่ต้องการต่อวัน" ไม่ใช่จาก "ปั๊มกี่แรงม้า" ปั๊มต้องสูบน้ำทั้งวันให้เสร็จภายในชั่วโมงแดดเต็ม (ราว 5 ชั่วโมง) ดังนั้นอัตราไหลที่ต้องการ = น้ำต่อวัน ÷ ชั่วโมงแดดเต็ม</div>
+</div>
+
+<div class="step" id="s2">
+<h2><span class="k">2</span> คำนวณปริมาณน้ำที่ต้องการต่อวัน</h2>
+<p>น้ำที่พืชใช้มักบอกเป็น <b>มิลลิเมตรต่อวัน</b> น้ำ 1 มม. บนพื้นที่ 1 ไร่ (1,600 ตร.ม.) เท่ากับ 1.6 ลบ.ม. หรือ 1,600 ลิตร ให้ใช้ค่าช่วงหน้าแล้งที่พืชใช้น้ำมากที่สุด แล้วหารด้วยประสิทธิภาพของวิธีให้น้ำ เพราะน้ำส่วนหนึ่งระเหยหรือซึมหายก่อนถึงราก</p>
+<table class="stack">
+<thead><tr><th>ชนิดพืช (ช่วงใช้น้ำสูง)</th><th>น้ำที่พืชใช้โดยประมาณ</th><th>ลบ.ม./ไร่/วัน (ก่อนหารประสิทธิภาพ)</th></tr></thead>
+<tbody>
+<tr><td>ผักใบ ผักสวนครัว</td><td>4–6 มม./วัน</td><td>6.4–9.6</td></tr>
+<tr><td>ไม้ผลทรงพุ่มเต็มที่ (มะม่วง ทุเรียน ส้ม)</td><td>3–5 มม./วัน</td><td>4.8–8</td></tr>
+<tr><td>พืชไร่ (ข้าวโพด อ้อย มันสำปะหลัง)</td><td>4–6 มม./วัน</td><td>6.4–9.6</td></tr>
+<tr><td>นาข้าวขังน้ำ (รวมน้ำซึมลงดิน)</td><td>7–12 มม./วัน</td><td>11–19</td></tr>
+</tbody></table>
+<p class="hint">ตัวเลขเป็นค่าประมาณสำหรับวางแผน ค่าจริงขึ้นกับดิน อายุพืช และฤดูกาล ไม้ผลที่ยังเล็กใช้น้ำน้อยกว่านี้มาก ถ้ารู้ปริมาณต่อต้น ให้คูณจำนวนต้นแล้วใช้โหมด "ระบุปริมาณน้ำต่อวันเอง"</p>
+<table class="stack">
+<thead><tr><th>วิธีให้น้ำ</th><th>ประสิทธิภาพ</th><th>แรงดันที่หัวจ่าย</th></tr></thead>
+<tbody>
+<tr><td>น้ำหยด / เทปน้ำหยด</td><td>85–95%</td><td>ราว 10 ม. (1 บาร์) · เทปแรงดันต่ำใช้ 1–3 ม.</td></tr>
+<tr><td>มินิสปริงเกลอร์</td><td>75–85%</td><td>15–20 ม.</td></tr>
+<tr><td>สปริงเกลอร์ใหญ่</td><td>70–80%</td><td>20–35 ม.</td></tr>
+<tr><td>สายยาง / ปล่อยตามร่อง</td><td>50–65%</td><td>1–3 ม.</td></tr>
+</tbody></table>
+<div class="tip"><b>ตัวอย่าง:</b> ผักใบ 2 ไร่ น้ำหยด → 5 มม. × 1.6 × 2 ไร่ ÷ 0.9 ≈ <b>17.8 ลบ.ม./วัน</b> ถ้าแดดเต็ม 5 ชม. ต้องสูบได้ 17.8 ÷ 5 ≈ <b>3.6 ลบ.ม./ชม.</b> (ราว 60 ลิตร/นาที)</div>
+</div>
+
+<div class="step" id="s3">
+<h2><span class="k">3</span> วัดความสูงยกน้ำรวม (Total Dynamic Head)</h2>
+<p>ความสูงยกน้ำรวม คือ "ความยาก" ที่ปั๊มต้องเอาชนะ หน่วยเป็นเมตร ประกอบด้วย 4 ส่วน:</p>
+<ol>
+<li><b>ระดับน้ำใต้ดิน</b> — จากผิวดินลงไปถึงผิวน้ำ <b>ขณะสูบ</b> ในหน้าแล้ง บ่อบาดาลที่สูบนาน ระดับน้ำจะลดลงอีกหลายเมตร ถ้ามีผลทดสอบบ่อให้ใช้ค่า "ระดับน้ำปั๊ม" (pumping water level)</li>
+<li><b>ความสูงจุดส่งน้ำ</b> — จากผิวดินถึงปากท่อสูงสุด เช่น ขอบบนแท็งก์บนขาตั้ง หรือแปลงที่อยู่บนเนิน</li>
+<li><b>การสูญเสียในท่อ</b> — แรงเสียดทานในท่อ ข้อต่อ วาล์ว ยิ่งท่อเล็ก ยาว และน้ำไหลเร็ว ยิ่งสูญเสียมาก ตัวคำนวณประมาณให้ด้วยสูตร Hazen-Williams บวกข้อต่ออีก 15%</li>
+<li><b>แรงดันที่หัวจ่าย</b> — น้ำหยดหรือสปริงเกลอร์ต้องการแรงดันปลายทาง (10 เมตร ≈ 1 บาร์)</li>
+</ol>
+<h3>วิธีวัดหน้างานแบบง่าย</h3>
+<ul>
+<li><b>ระดับน้ำในบ่อ:</b> ผูกน็อตกับเชือกหรือสายวัด หย่อนลงจนได้ยินเสียงแตะน้ำ หรือใช้ลูกดิ่งเทปวัดระดับน้ำ วัดตอนเย็นหลังสูบมาทั้งวันจะได้ค่าใกล้ความจริง</li>
+<li><b>ความสูงพื้นที่ลาดเอียง:</b> ใช้สายยางใสใส่น้ำทำ "ระดับน้ำ" วัดเป็นช่วง ๆ หรือใช้แอปแผนที่ที่แสดงความสูง (คลาดเคลื่อนได้ 2–5 เมตร)</li>
+<li><b>ความยาวท่อ:</b> วัดตามแนวที่จะวางจริง รวมท่อแนวดิ่งในบ่อ</li>
+</ul>
+<div class="tip"><b>ปั๊มผิวดินดูดน้ำได้จริงไม่เกินราว 6–7 เมตร</b> (ตามทฤษฎี 10 เมตร แต่เสียไปกับแรงเสียดทานและฟองอากาศ) ถ้าผิวน้ำต่ำกว่าตัวปั๊มเกินนี้ต้องใช้ปั๊มจุ่มน้ำ/บาดาล</div>
+</div>
+
+<div class="step" id="s4">
+<h2><span class="k">4</span> เลือกชนิดและขนาดปั๊ม</h2>
+<div class="cols">
+<div class="box"><h3>DC บัสเลส (Brushless)</h3><p>ประสิทธิภาพสูง (รวมมอเตอร์ราว 45–60%) สตาร์ทได้แม้แดดอ่อน มีทั้งบาดาลและผิวดิน เหมาะกับ 250 W – 2.2 kW แรงดันระบบ 24–220 V</p></div>
+<div class="box"><h3>AC + อินเวอร์เตอร์ปั๊มโซลาร์</h3><p>ใช้ปั๊ม AC ทั่วไป (220 V หรือ 380 V 3 เฟส) กับอินเวอร์เตอร์ปั๊มที่มี MPPT เหมาะกับงานใหญ่ 1.5 kW ขึ้นไป อะไหล่หาง่าย บางรุ่นต่อไฟบ้านสำรองได้</p></div>
+<div class="box"><h3>ปั๊มบาดาล vs ผิวดิน</h3><p>บาดาลจุ่มน้ำไม่ต้องล่อน้ำ เงียบ ใช้ได้กับบ่อลึก ผิวดินซ่อมง่าย ราคาถูก แต่ต้องมีฟุตวาล์วและล่อน้ำ ใช้กับสระ คลอง บ่อตื้น</p></div>
+</div>
+<h3>อ่านกราฟปั๊ม (Pump curve) ก่อนซื้อ</h3>
+<ul>
+<li>นำค่า <b>อัตราไหล (ลบ.ม./ชม.)</b> และ <b>ความสูงยกน้ำรวม (ม.)</b> จากตัวคำนวณไปเทียบกราฟของผู้ผลิต จุดทำงานต้องอยู่ <b>ใต้เส้นกราฟ</b> และใกล้กลางกราฟ (ประสิทธิภาพดีสุด)</li>
+<li>อย่าดูแค่ "ส่งสูงสุด (Max head)" — ที่ความสูงสูงสุด ปั๊มแทบไม่มีน้ำออก</li>
+<li>ผู้ขายที่ดีจะมีตารางจับคู่ "ปั๊มรุ่นนี้ + แผงกี่วัตต์ + ได้น้ำกี่ลิตรต่อวันที่ความสูงเท่าไร" ให้ใช้ตารางนั้นยืนยันผลของตัวคำนวณ</li>
+<li>ปั๊มบาดาลต้องมีขนาดเส้นผ่านศูนย์กลางเล็กกว่าท่อกรุบ่อ (เช่น ปั๊ม 3 นิ้วสำหรับบ่อ 4 นิ้ว)</li>
+</ul>
+</div>
+
+<div class="step" id="s5">
+<h2><span class="k">5</span> ขนาดแผงและวิธีต่อแผง</h2>
+<p>พลังงานไฟฟ้าที่ปั๊มต้องการต่อวัน หารด้วยชั่วโมงแดดเต็ม และเผื่อการสูญเสีย 25% (ความร้อนทำให้แผงในไทยให้ไฟลดลงราว 10–15% บวกฝุ่น สายไฟ และคอนโทรลเลอร์) จึงได้ขนาดแผงขั้นต่ำ ตัวคำนวณยังกำหนดให้แผงรวม <b>ไม่น้อยกว่ากำลังพิกัดของปั๊ม</b> เพื่อให้ปั๊มทำงานเต็มรอบช่วงเที่ยง</p>
+<h3>ต่ออนุกรม–ขนานอย่างไร</h3>
+<ul>
+<li><b>อนุกรม</b> (บวกต่อลบ) — แรงดันบวกกัน กระแสเท่าเดิม ใช้ให้ได้แรงดันถึงช่วง MPPT ของคอนโทรลเลอร์</li>
+<li><b>ขนาน</b> (บวกต่อบวก) — กระแสบวกกัน แรงดันเท่าเดิม ใช้เพิ่มกำลังเมื่อแรงดันพอแล้ว ทุกชุดขนานต้องมีจำนวนแผงอนุกรมเท่ากัน</li>
+<li><b>แรงดัน Voc รวมต้องไม่เกินค่าสูงสุดของคอนโทรลเลอร์</b> ตัวคำนวณเผื่อไว้ 10% สำหรับเช้าที่อากาศเย็น (แผงเย็นแรงดันสูงขึ้น) เกินแล้วคอนโทรลเลอร์เสียได้ทันทีและประกันไม่คุ้มครอง</li>
+<li>ใช้แผงรุ่นเดียวกันทั้งระบบ ถ้าขนานเกิน 2 ชุด ควรมีฟิวส์ DC แต่ละชุด</li>
+</ul>
+<h3>ทิศและมุมเอียง</h3>
+<p>ประเทศไทยอยู่ราวละติจูด 6–20° เหนือ ให้หันแผงไป <b>ทิศใต้</b> เอียงราว <b>10–15°</b> (ภาคเหนือเอียงได้ถึง 15–18°) มุมเอียงช่วยให้ฝนชะล้างฝุ่น ห้ามมีเงาต้นไม้ เสา หรือหลังคาบังแม้บางส่วน เพราะเงาเพียงแผงเดียวทำให้ทั้งชุดอนุกรมให้ไฟตกลงมาก</p>
+</div>
+
+<div class="step" id="s6">
+<h2><span class="k">6</span> ท่อ สายไฟ และแท็งก์</h2>
+<div class="cols">
+<div class="box"><h3>ท่อ</h3><ul><li>ความเร็วน้ำในท่อควรอยู่ราว 0.6–1.5 ม./วินาที</li><li>แรงเสียดทานไม่ควรเกินราว 5 ม. ต่อท่อ 100 ม.</li><li>ท่อใหญ่ขึ้นหนึ่งขนาดมักถูกกว่าแผงที่ต้องเพิ่มเพื่อชดเชยแรงเสียดทาน</li><li>ใช้ PVC ชั้น 8.5 ขึ้นไป ใส่เช็ควาล์วกันน้ำไหลย้อนหลังปั๊ม</li></ul></div>
+<div class="box"><h3>สายไฟ DC</h3><ul><li>ใช้สายโซลาร์ PV1-F (ทนแดด UV) ตั้งแต่แผงถึงคอนโทรลเลอร์</li><li>แรงดันตกไม่ควรเกิน 3% วางคอนโทรลเลอร์ใกล้แผง</li><li>สายลงบ่อบาดาลใช้สายใต้น้ำ ต่อด้วยชุดต่อสายกันน้ำ (heat-shrink แบบมีกาว)</li><li>ใช้ขั้วต่อ MC4 ยี่ห้อเดียวกันทั้งตัวผู้ตัวเมีย</li></ul></div>
+<div class="box"><h3>แท็งก์ = แบตเตอรี่ของระบบ</h3><ul><li>สำรองน้ำ 1–2 วัน เผื่อวันฟ้าครึ้ม</li><li>แท็งก์สูงทุก 1 ม. ให้แรงดัน 0.1 บาร์ แท็งก์สูง 2–3 ม. ใช้กับเทปน้ำหยดแรงดันต่ำได้</li><li>ใส่ลูกลอยไฟฟ้า/สวิตช์น้ำเต็มต่อเข้าคอนโทรลเลอร์ ให้ปั๊มหยุดเองเมื่อถังเต็ม</li><li>ขาตั้งแท็งก์ต้องรับน้ำหนัก 1,000 กก. ต่อ 1 ลบ.ม.</li></ul></div>
+</div>
+</div>
+
+<div class="step" id="s7">
+<h2><span class="k">7</span> ติดตั้งและความปลอดภัย</h2>
+<h3>ลำดับการติดตั้ง</h3>
+<ol>
+<li>ทำฐาน/โครงยึดแผงให้แข็งแรง ยกสูงจากพื้นอย่างน้อย 50 ซม. ให้อากาศถ่ายเท ล้อมรั้วกันสัตว์</li>
+<li>ติดตั้งปั๊ม: บาดาลผูกเชือกสแตนเลสหรือเชือกไนลอนรับน้ำหนักแยกจากสายไฟ แขวนให้อยู่ใต้ระดับน้ำต่ำสุดอย่างน้อย 1–2 ม. แต่สูงจากก้นบ่อพอไม่ดูดตะกอน · ผิวดินวางบนฐานเรียบ ท่อดูดสั้นที่สุด ใส่ฟุตวาล์วและตะแกรง</li>
+<li>เดินท่อส่ง ติดเช็ควาล์ว วาล์วปิดเปิด และกรองก่อนเข้าระบบน้ำหยด</li>
+<li>ติดตั้งคอนโทรลเลอร์ในกล่องกันฝนที่ร่ม ต่อสายปั๊มและเซ็นเซอร์ (น้ำแห้ง/ถังเต็ม) <b>ก่อน</b>ต่อสายแผง</li>
+<li>ต่อแผงเป็นชุดตามที่คำนวณ ผ่านเบรกเกอร์ DC หรือสวิตช์ตัดวงจร DC แล้ววัด Voc ด้วยมัลติมิเตอร์ให้ตรงกับที่คำนวณและไม่เกินสเปก จึงเปิดระบบ</li>
+<li>ต่อสายดินโครงแผงและคอนโทรลเลอร์ด้วยหลักดินทองแดง ติดอุปกรณ์กันฟ้าผ่า (SPD) ฝั่ง DC โดยเฉพาะที่โล่งกลางทุ่ง</li>
+</ol>
+<div class="tip"><b>ความปลอดภัย:</b> แผงโซลาร์ปล่อยไฟทันทีที่โดนแดดและปิดเองไม่ได้ ระบบต่ออนุกรมหลายแผงมีแรงดัน DC หลายร้อยโวลต์ ซึ่งอันตรายถึงชีวิตและเกิดอาร์กได้ ให้ตัดสวิตช์ DC และคลุมแผงก่อนต่อหรือถอดสาย ห้ามถอดขั้วต่อ MC4 ขณะมีกระแสไหล ถ้าระบบเกินราว 120 V DC หรือไม่มั่นใจ ให้ช่างไฟฟ้าที่มีประสบการณ์งานโซลาร์ตรวจก่อนเปิดใช้</div>
+<h3>ความผิดพลาดที่พบบ่อย</h3>
+<ul>
+<li>วัดระดับน้ำตอนบ่อพักน้ำนาน ๆ (น้ำสูง) ทำให้ปั๊มเล็กเกินในหน้าแล้ง</li>
+<li>ใช้ท่อเล็กเพื่อประหยัด จนแรงเสียดทานกินความสูงไปครึ่งหนึ่ง</li>
+<li>ต่อแผงอนุกรมมากเกินจน Voc เกินสเปกคอนโทรลเลอร์</li>
+<li>ไม่ติดเซ็นเซอร์น้ำแห้ง ปั๊มเดินตัวเปล่าจนซีลไหม้</li>
+<li>ตั้งแผงในที่มีเงาช่วงเช้าหรือบ่าย ทำให้ได้น้ำน้อยกว่าคำนวณมาก</li>
+</ul>
+</div>
+
+<div class="step" id="s8">
+<h2><span class="k">8</span> ดูแลรักษา</h2>
+<table class="stack">
+<thead><tr><th>ความถี่</th><th>สิ่งที่ต้องทำ</th></tr></thead>
+<tbody>
+<tr><td>ทุกสัปดาห์</td><td>ดูว่าน้ำออกปกติ ล้างไส้กรองระบบน้ำหยด สังเกตเสียงปั๊มผิดปกติ</td></tr>
+<tr><td>ทุก 2–4 สัปดาห์ (หน้าแล้ง)</td><td>ล้างแผงตอนเช้าหรือเย็นด้วยน้ำสะอาดและแปรงขนนุ่ม ห้ามใช้น้ำแรงดันสูงหรือน้ำเย็นราดแผงร้อนตอนเที่ยง</td></tr>
+<tr><td>ทุกเดือน</td><td>ตรวจขั้วต่อ MC4 และขั้วสายในคอนโทรลเลอร์ว่าไม่หลวม ไม่ไหม้ ดูรหัสแจ้งเตือนบนคอนโทรลเลอร์</td></tr>
+<tr><td>ทุกปี</td><td>ขันน็อตโครงแผง ตรวจสายดิน วัดอัตราไหลเทียบกับตอนติดตั้ง ถ้าลดลงเกิน 20% ตรวจตะแกรงปั๊ม ใบพัด หรือระดับน้ำบ่อ</td></tr>
+</tbody></table>
+<details>
+<summary>สูตรที่ตัวคำนวณใช้</summary>
+<pre>น้ำต่อวัน V (ลบ.ม.)     = พื้นที่(ไร่) × มม./วัน × 1.6 ÷ ประสิทธิภาพการให้น้ำ
+อัตราไหล Q (ลบ.ม./ชม.)  = V ÷ ชั่วโมงแดดเต็ม
+แรงเสียดทาน hf (ม.)     = 1.15 × 10.67 × L × Q^1.852 ÷ (140^1.852 × D^4.87)   [Q ม³/วินาที, D ม.]
+TDH (ม.)                = ระดับน้ำ + ความสูงส่ง + hf + แรงดันหัวจ่าย
+กำลังน้ำ (W)            = 9,810 × Q(ม³/วินาที) × TDH
+กำลังไฟเข้าปั๊ม (W)      = กำลังน้ำ ÷ ประสิทธิภาพปั๊ม
+ขนาดปั๊มแนะนำ           = ขนาดมาตรฐานถัดไป ≥ กำลังไฟเข้าปั๊ม × 1.1
+แผงรวมขั้นต่ำ (Wp)       = มากกว่าระหว่าง (กำลังไฟเข้าปั๊ม ÷ 0.75) กับ ขนาดปั๊มแนะนำ
+จำนวนอนุกรม             : Vmp × n ≥ MPPT min  และ  Voc × n × 1.1 ≤ Voc max
+สายไฟ (ตร.มม.)          = 2 × ความยาว × กระแส × 0.0175 ÷ (3% × แรงดัน)</pre>
+</details>
+</div>
+</div>
+</section>
+</main>
+
+<footer class="band"><div class="wrap">
+<p>ผลจากตัวคำนวณเป็นการประมาณเพื่อวางแผนและคุยกับผู้ขาย ก่อนซื้อจริงให้เทียบกับกราฟปั๊มและตารางจับคู่แผงของผู้ผลิต ค่าความต้องการน้ำของพืชเป็นค่าเฉลี่ยทั่วไป ควรปรับตามสภาพดินและประสบการณ์ในพื้นที่</p>
+</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const crops=[{n:'ผักใบ / ผักสวนครัว',mm:5},{n:'ไม้ผลทรงพุ่มเต็มที่',mm:4},{n:'พืชไร่ (ข้าวโพด อ้อย มันฯ)',mm:5},{n:'หญ้าเลี้ยงสัตว์',mm:5},{n:'นาข้าวขังน้ำ (รวมน้ำซึม)',mm:9},{n:'กำหนดเอง',mm:null}];
+const methods=[{n:'น้ำหยด',e:.9,p:10},{n:'มินิสปริงเกลอร์',e:.8,p:15},{n:'สปริงเกลอร์ใหญ่',e:.75,p:25},{n:'สายยาง / ปล่อยตามร่อง',e:.6,p:3},{n:'สูบขึ้นแท็งก์ / บ่อพัก',e:.95,p:1}];
+const pipes=[{n:'½ นิ้ว',d:18},{n:'¾ นิ้ว',d:23},{n:'1 นิ้ว',d:29},{n:'1¼ นิ้ว',d:37},{n:'1½ นิ้ว',d:43},{n:'2 นิ้ว',d:55},{n:'2½ นิ้ว',d:69},{n:'3 นิ้ว',d:81},{n:'4 นิ้ว',d:106}];
+const pumps=[250,370,550,750,1100,1500,2200,3000,4000,5500,7500,11000];
+const wires=[[2.5,24],[4,32],[6,41],[10,57],[16,76],[25,101],[35,125],[50,151]];
+const motorV={dc:[60,150],ac1:[200,450],ac3:[450,800]};
+$('crop').innerHTML=crops.map((c,i)=>`<option value="${i}">${c.n}</option>`).join('');
+$('method').innerHTML=methods.map((m,i)=>`<option value="${i}">${m.n}</option>`).join('');
+$('pipe').innerHTML='<option value="auto">เลือกให้อัตโนมัติ</option>'+pipes.map((p,i)=>`<option value="${i}">${p.n} (ใน ~${p.d} มม.)</option>`).join('');
+
+const base={crop:0,mm:5,method:0,eff:.9,pr:10,area:2,useV:false,vdirect:5,ptype:'surf',motor:'dc',depth:3,height:1,horiz:60,pipe:'auto',psh:5,peff:.4,pw:550,vmp:41.9,voc:49.9,imp:13.13,vmin:60,vmax:150,cablen:15,days:1};
+const presets=[base,
+{...base,crop:1,mm:4,method:1,eff:.8,pr:15,area:10,ptype:'sub',motor:'ac3',depth:25,height:2,horiz:150,peff:.5,vmin:450,vmax:800,cablen:20,days:1},
+{...base,useV:true,vdirect:5,method:4,eff:.95,pr:1,ptype:'sub',motor:'dc',depth:15,height:6,horiz:30,peff:.5,vmin:60,vmax:150,cablen:10,days:2}];
+const keys=Object.keys(base);
+function setVals(o){for(const k of keys){const el=$(k);if(el.type==='checkbox')el.checked=!!o[k];else el.value=o[k]}$('vbox').hidden=!$('useV').checked}
+function getVals(){const o={};for(const k of keys){const el=$(k);o[k]=el.type==='checkbox'?el.checked:(el.tagName==='SELECT'&&isNaN(+el.value)?el.value:(el.value===''?0:+el.value))}return o}
+let saved=null;try{saved=JSON.parse(localStorage.getItem('solarpump-v1'))}catch(e){}
+setVals(saved&&typeof saved==='object'?{...base,...saved}:presets[1]);
+
+const f1=(x,d=1)=>Number.isFinite(x)?x.toLocaleString('th-TH',{maximumFractionDigits:d,minimumFractionDigits:0}):'–';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let summary='';
+
+function calc(){
+const v=getVals();
+const V=v.useV?v.vdirect:v.area*v.mm*1.6/Math.max(v.eff,.1);
+const psh=Math.max(v.psh,.5);const Qh=V/psh,Qs=Qh/3600;
+const L=v.depth+v.height+v.horiz;
+const hfOf=D=>Qs>0?1.15*10.67*L*Qs**1.852/(140**1.852*D**4.87):0;
+const vel=D=>Qs/(Math.PI*D*D/4);
+let pi;
+if(v.pipe==='auto'){pi=pipes.findIndex(p=>vel(p.d/1000)<=1.5&&hfOf(p.d/1000)<=Math.max(.05*L,1));if(pi<0)pi=pipes.length-1}else pi=+v.pipe;
+const D=pipes[pi].d/1000,hf=hfOf(D),vv=vel(D);
+const TDH=v.depth+v.height+hf+v.pr;
+const Phyd=9810*Qs*TDH,Pin=Phyd/Math.max(v.peff,.1);
+const rated=pumps.find(p=>p>=Pin*1.1);
+const PV=Math.max(Pin/.75,rated||Pin*1.1);
+const nReq=Math.max(1,Math.ceil(PV/v.pw));
+const sMin=Math.max(1,Math.ceil(v.vmin/v.vmp)),sMax=Math.floor(v.vmax/(v.voc*1.1));
+let best=null;
+for(let s=sMin;s<=sMax;s++){const p=Math.ceil(nReq/s),t=s*p;if(!best||t<best.t||(t===best.t&&s>best.s))best={s,p,t}}
+const W=[];
+if(!best)W.push(['bad',`ต่อแผงให้เข้าช่วงคอนโทรลเลอร์ไม่ได้: ต้องอนุกรมอย่างน้อย ${sMin} แผงจึงถึง ${f1(v.vmin,0)} V แต่ ${sMin} แผงมี Voc ${f1(sMin*v.voc*1.1,0)} V เกินสูงสุด ${f1(v.vmax,0)} V — เลือกคอนโทรลเลอร์ช่วงแรงดันอื่นหรือแผงรุ่นอื่น`]);
+const Vs=best?best.s*v.vmp:0,I=best?best.p*v.imp:0;
+const Areq=best?2*v.cablen*I*.0175/(.03*Vs):0;
+const wire=wires.find(w=>w[0]>=Areq&&w[1]>=I*1.25);
+const tank=V*v.days;
+if(v.ptype==='surf'&&v.depth>6.5)W.push(['bad',`ระดับน้ำลึก ${f1(v.depth)} ม. เกินที่ปั๊มผิวดินดูดได้จริง (~6–7 ม.) ให้ใช้ปั๊มบาดาล/จุ่มน้ำ หรือวางปั๊มให้ต่ำลงใกล้ผิวน้ำ`]);
+if(vv>2)W.push(['',`น้ำในท่อไหลเร็ว ${f1(vv,2)} ม./วินาที (ควรไม่เกิน ~1.5) ลองใช้ท่อใหญ่ขึ้น`]);
+if(hf>.25*(v.depth+v.height)&&hf>3)W.push(['',`แรงเสียดทานในท่อ ${f1(hf)} ม. ค่อนข้างสูง ท่อใหญ่ขึ้นหนึ่งขนาดอาจลดขนาดปั๊มและแผงได้`]);
+if(!rated)W.push(['bad','กำลังเกิน 11 kW — ควรแบ่งเป็นหลายโซน/หลายปั๊ม หรือให้วิศวกรออกแบบ']);
+else if(rated>2200&&v.motor==='dc')W.push(['',`ปั๊ม ${f1(rated/1000,1)} kW ใหญ่เกินช่วงที่ปั๊ม DC ทั่วไปทำได้ดี พิจารณาปั๊ม AC + อินเวอร์เตอร์ปั๊มโซลาร์`]);
+if(best&&best.p>2)W.push(['',`ขนาน ${best.p} ชุด ควรมีฟิวส์ DC แต่ละชุด หรือใช้กล่องรวมสาย (combiner box)`]);
+if(best&&!wire)W.push(['',`กระแส ${f1(I)} A สูงมาก ควรเพิ่มแผงอนุกรม/ใช้คอนโทรลเลอร์แรงดันสูงขึ้น หรือย่นระยะสาย`]);
+if(v.psh<4)W.push(['','ชั่วโมงแดดน้อยกว่า 4 — ขนาดที่ได้เหมาะกับหน้าฝน หน้าแล้งจะได้น้ำเกินความต้องการ']);
+if(V<=0)W.push(['bad','ยังไม่มีปริมาณน้ำ — กรอกพื้นที่และน้ำที่พืชใช้ หรือระบุปริมาณน้ำเอง']);
+
+const hp=rated?rated/746:0;
+$('rPump').textContent=rated?(rated>=1000?f1(rated/1000,1)+' kW':rated+' W'):'> 11 kW';
+$('rPumpSub').textContent=rated?`≈ ${f1(hp,hp<1?2:1)} แรงม้า · ${v.ptype==='sub'?'บาดาล':'ผิวดิน'} ${({dc:'DC',ac1:'AC 220V',ac3:'AC 380V'})[v.motor]}`:'';
+$('rPv').textContent=best?`${best.t} × ${f1(v.pw,0)} W`:`≥ ${nReq} แผง`;
+$('rPvSub').textContent=best?`= ${f1(best.t*v.pw/1000,2)} kWp · อนุกรม ${best.s} × ขนาน ${best.p}`:'ตรวจช่วงแรงดันคอนโทรลเลอร์';
+$('mtext').textContent=`ปั๊ม ${$('rPump').textContent} · แผง ${$('rPv').textContent}`;
+
+const rows=[
+['น้ำที่ต้องการ',`${f1(V)} ลบ.ม./วัน`],
+['อัตราไหลที่ต้องสูบ',`${f1(Qh,2)} ลบ.ม./ชม. (${f1(Qh*1000/60,0)} ล./นาที)`],
+['ความสูงยกน้ำรวม (TDH)',`${f1(TDH)} ม.`],
+['กำลังไฟเข้าปั๊มที่จุดทำงาน',`${f1(Pin,0)} W`],
+['ไฟที่ใช้ต่อวัน',`${f1(Pin*psh/1000,2)} kWh`],
+['แผงรวมขั้นต่ำ',`${f1(PV,0)} Wp`],
+['แรงดัน / กระแสแผงรวม',best?`Vmp ${f1(Vs,0)} V · Voc ${f1(best.s*v.voc,0)} V · ${f1(I)} A`:'–'],
+['ท่อส่งน้ำ',`PVC ${pipes[pi].n} · ไหล ${f1(vv,2)} ม./วิ · เสียดทาน ${f1(hf)} ม.`],
+['สายไฟ DC แผง→คอนโทรลเลอร์',wire?`${wire[0]} ตร.มม. (ยาว ${f1(v.cablen,0)} ม.)`:'–'],
+['แท็งก์/บ่อพักแนะนำ',`${f1(tank)} ลบ.ม. (${f1(tank*1000,0)} ลิตร)`]];
+$('rt').innerHTML=rows.map(r=>`<tr><td>${esc(r[0])}</td><td class="n">${esc(r[1])}</td></tr>`).join('');
+const parts=[['ระดับน้ำ',v.depth],['ความสูงส่ง',v.height],['เสียดทานในท่อ',hf],['แรงดันหัวจ่าย',v.pr]];
+const mx=Math.max(...parts.map(p=>p[1]),.01);
+$('bars').innerHTML=parts.map(p=>`<div class="bar"><span>${p[0]}</span><i style="width:${(p[1]/mx*100).toFixed(1)}%"></i><span>${f1(p[1])} ม.</span></div>`).join('');
+$('warns').innerHTML=W.length?W.map(w=>`<li class="${w[0]}">${esc(w[1])}</li>`).join(''):'<li style="border-left-color:var(--leaf);background:transparent"><span class="ok">ค่าทั้งหมดอยู่ในเกณฑ์</span> นำอัตราไหลและ TDH ไปเทียบกราฟปั๊มของผู้ขายได้เลย</li>';
+$('lg').innerHTML=`<span><b>A</b>ระดับน้ำ ${f1(v.depth)} ม.</span><span><b>B</b>สูงส่ง ${f1(v.height)} ม.</span><span><b>C</b>ท่อแนวราบ ${f1(v.horiz,0)} ม.</span>`;
+draw(v);
+summary=`สรุปออกแบบโซลาร์สูบน้ำ\n`+rows.map(r=>`- ${r[0]}: ${r[1]}`).join('\n')+`\n- ปั๊มแนะนำ: ${$('rPump').textContent} ${$('rPumpSub').textContent}\n- แผง: ${$('rPv').textContent} ${$('rPvSub').textContent}`+(W.length?'\nข้อควรระวัง:\n'+W.map(w=>'- '+w[1]).join('\n'):'');
+try{localStorage.setItem('solarpump-v1',JSON.stringify(v))}catch(e){}
+}
+
+function draw(v){
+const g=190,dp=Math.min(100,14+86*Math.min(1,v.depth/40)),hp=Math.min(120,10+110*Math.min(1,v.height/25));
+const wl=g+dp,sub=v.ptype==='sub';
+const py=sub?Math.min(322,wl+20):g-14,px=sub?280:236;
+const tt=g-hp-26;
+const panels=[0,1,2].map(i=>`<g transform="translate(${36+i*52},${118-i*0}) skewX(-12)"><rect width="46" height="34" rx="2" fill="#1d3b5a" stroke="#9fc3e0"/><path d="M15 0v34M31 0v34M0 17h46" stroke="#4f7aa3"/></g>`).join('');
+const crops=[0,1,2,3,4].map(i=>`<g transform="translate(${494+i*22},${g})"><path d="M0 0c-8-6-8-16 0-22 8 6 8 16 0 22z" fill="var(--leaf)"/><path d="M0 0v-10" stroke="var(--leaf)"/></g>`).join('');
+const badge=(x,y,t)=>`<circle cx="${x}" cy="${y}" r="12" fill="var(--ink)"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--bg)">${t}</text>`;
+$('sch').innerHTML=`
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--water)" stop-opacity=".18"/><stop offset="1" stop-color="var(--water)" stop-opacity="0"/></linearGradient>
+<linearGradient id="soil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a6a45"/><stop offset="1" stop-color="#5b4328"/></linearGradient></defs>
+<rect width="600" height="${g}" fill="url(#sky)"/>
+<circle cx="40" cy="42" r="22" fill="var(--sun)"/><g stroke="var(--sun)" stroke-width="3" stroke-linecap="round">${[0,45,90,135,180,225,270,315].map(a=>{const r=a*Math.PI/180;return `<line x1="${40+30*Math.cos(r)}" y1="${42+30*Math.sin(r)}" x2="${40+38*Math.cos(r)}" y2="${42+38*Math.sin(r)}"/>`}).join('')}</g>
+<rect x="0" y="${g}" width="600" height="${340-g}" fill="url(#soil)"/>
+<rect x="262" y="${g}" width="36" height="${340-g}" fill="#2b2015"/>
+<rect x="262" y="${wl}" width="36" height="${340-wl}" fill="var(--water)" opacity=".85"/>
+<g stroke="#6b7c88" stroke-width="3">${[0,1,2].map(i=>`<line x1="${48+i*52}" y1="152" x2="${44+i*52}" y2="${g}"/>`).join('')}</g>
+${panels}
+<rect x="196" y="140" width="30" height="34" rx="4" fill="#e7edf2" stroke="#53646f"/><circle cx="211" cy="152" r="4" fill="var(--leaf)"/>
+<line x1="211" y1="174" x2="211" y2="${g}" stroke="#53646f" stroke-width="2"/>
+<path d="M180 138 Q190 126 200 140" fill="none" stroke="var(--sun)" stroke-width="3" stroke-dasharray="5 4"/>
+<path d="M226 160 H${sub?286:px} ${sub?`V${py-10}`:`V${py}`}" fill="none" stroke="var(--sun)" stroke-width="2.5" stroke-dasharray="5 4"/>
+${sub?`<rect x="273" y="${py-10}" width="14" height="30" rx="5" fill="#c4ccd2" stroke="#53646f"/>`:`<circle cx="${px}" cy="${py}" r="12" fill="#c4ccd2" stroke="#53646f"/><path d="M${px} ${py+12} V${py+14} H274 V${Math.min(330,wl+16)}" fill="none" stroke="var(--water)" stroke-width="5"/>`}
+<path d="M${sub?280:px+12} ${sub?py-10:py} ${sub?`V${g-6}`:`H280 V${g-6}`} H445 V${tt+4}" fill="none" stroke="var(--water)" stroke-width="6" stroke-linejoin="round"/>
+<g stroke="#6b7c88" stroke-width="3"><line x1="428" y1="${tt+26}" x2="424" y2="${g}"/><line x1="472" y1="${tt+26}" x2="476" y2="${g}"/></g>
+<rect x="420" y="${tt}" width="60" height="28" rx="6" fill="#e7edf2" stroke="#53646f"/><rect x="422" y="${tt+10}" width="56" height="16" rx="4" fill="var(--water)" opacity=".7"/>
+<path d="M480 ${tt+22} Q490 ${tt+22} 490 ${g-4} H600" fill="none" stroke="#2b2b2b" stroke-width="2.5"/>
+${crops}
+<line x1="312" y1="${g}" x2="312" y2="${wl}" stroke="var(--ink)" stroke-width="1.5" marker-end=""/>${badge(330,(g+wl)/2,'A')}
+<line x1="404" y1="${g}" x2="404" y2="${tt}" stroke="var(--ink)" stroke-width="1.5"/>${badge(392,(g+tt)/2+(g-tt<40?0:0),'B')}
+${badge(362,g-20,'C')}
+`;
+}
+
+const f=$('f');
+f.addEventListener('input',e=>{
+const id=e.target.id;
+if(id==='crop'){const c=crops[+$('crop').value];if(c.mm!=null)$('mm').value=c.mm}
+if(id==='mm')$('crop').value=String(crops.length-1);
+if(id==='method'){const m=methods[+$('method').value];$('eff').value=m.e;$('pr').value=m.p}
+if(id==='ptype')$('peff').value=$('ptype').value==='sub'?.5:.4;
+if(id==='motor'){const r=motorV[$('motor').value];$('vmin').value=r[0];$('vmax').value=r[1]}
+if(id==='useV')$('vbox').hidden=!$('useV').checked;
+calc()});
+document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{setVals(presets[+b.dataset.p]);calc()}));
+$('reset').addEventListener('click',()=>{setVals(presets[1]);calc()});
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(summary);$('copyMsg').textContent='คัดลอกแล้ว วางในไลน์หรือโน้ตเพื่อส่งให้ร้านค้าได้เลย'}catch(e){$('copyMsg').textContent='เบราว์เซอร์ไม่อนุญาตให้คัดลอก ลองเลือกข้อความในตารางด้วยตนเอง'}});
+calc();
+}
+</script>
+</body>
+</html>
