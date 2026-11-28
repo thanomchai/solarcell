@@ -13,12 +13,16 @@
    PICTURE: แผนผังระบบ แผง→คอนโทรลเลอร์→ปั๊ม→แท็งก์→แปลง ขยับตามค่าที่กรอก
    COLOUR and TYPE: น้ำเงินน้ำลึก (หลัก) + ขาว + เหลืองแดด (เน้น); Anuphan หัวเรื่อง, IBM Plex Sans Thai เนื้อหา
    LAYOUT: แถบหัวน้ำเงิน → ตัวคำนวณ (ช่องกรอกซ้าย ผลลัพธ์+แผนผังขวา) → คู่มือ 8 ขั้น */
-:root{color-scheme:light dark;
---bg:light-dark(#ffffff,#0b1822);--ink:light-dark(#10212d,#e6eef3);--mute:light-dark(#4d6170,#9db1bf);
---deep:light-dark(#0d4a74,#0f3550);--water:light-dark(#1f7fc4,#4aa6e6);--sun:#f5b700;--sunink:#3a2a00;
---card:light-dark(#f2f6f9,#12232f);--line:light-dark(#d5e0e8,#243848);--leaf:light-dark(#3c8c3a,#6cbf5f);
---warn:light-dark(#fff4d1,#3a2f0c);--warnline:light-dark(#e0b000,#a88400);--bad:light-dark(#b3261e,#ff8a80)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* สีแบบตัวแปรธรรมดา + media query (ไม่ใช้ light-dark() เพราะ Safari iOS รุ่นเก่ายังไม่รองรับ) */
+:root{color-scheme:light;--sun:#f5b700;--sunink:#3a2a00;
+--bg:#ffffff;--ink:#10212d;--mute:#4d6170;--deep:#0d4a74;--water:#1f7fc4;
+--card:#f2f6f9;--line:#d5e0e8;--leaf:#3c8c3a;--warn:#fff4d1;--warnline:#e0b000;--bad:#b3261e}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;
+--bg:#0b1822;--ink:#e6eef3;--mute:#9db1bf;--deep:#0f3550;--water:#4aa6e6;
+--card:#12232f;--line:#243848;--leaf:#6cbf5f;--warn:#3a2f0c;--warnline:#a88400;--bad:#ff8a80}}
+:root[data-theme=dark]{color-scheme:dark;
+--bg:#0b1822;--ink:#e6eef3;--mute:#9db1bf;--deep:#0f3550;--water:#4aa6e6;
+--card:#12232f;--line:#243848;--leaf:#6cbf5f;--warn:#3a2f0c;--warnline:#a88400;--bad:#ff8a80}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Anuphan,"IBM Plex Sans Thai",sans-serif;line-height:1.2;text-wrap:balance;margin:0 0 .5em}
@@ -65,8 +69,8 @@ input[type=checkbox]{display:inline-block;width:22px;min-height:22px;height:22px
 .big small{display:block;font-size:13px;font-weight:500;opacity:.85}
 .big strong{display:block;font-family:Anuphan,sans-serif;font-size:clamp(26px,3.6vw,40px);line-height:1.1;white-space:nowrap}
 .big span{font-size:14px}
-.fig{position:relative;aspect-ratio:600/340;margin:4px 0 6px}
-.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.fig{position:relative;height:0;padding-top:56.67%;margin:4px 0 6px}
+.fig svg{position:absolute;top:0;left:0;width:100%;height:100%}
 .legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--mute);margin-bottom:12px}
 .legend b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:12px;margin-right:4px}
 table{border-collapse:collapse;width:100%;font-size:15px}
